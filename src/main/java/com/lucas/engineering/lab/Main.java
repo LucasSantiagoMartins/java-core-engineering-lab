@@ -4,6 +4,7 @@ package com.lucas.engineering.lab;
 import com.lucas.engineering.lab.execution.TaskExecutor;
 import com.lucas.engineering.lab.execution.TaskQueue;
 import com.lucas.engineering.lab.execution.TaskScheduler;
+import com.lucas.engineering.lab.metrics.TaskMetrics;
 import com.lucas.engineering.lab.task.Task;
 import com.lucas.engineering.lab.task.TaskRegistry;
 
@@ -15,7 +16,7 @@ public class Main {
         TaskScheduler scheduler = new TaskScheduler(
             registry,
             new TaskQueue(),
-            new TaskExecutor()
+            new TaskExecutor(new TaskMetrics())
         );
 
         Task paymentTask = new Task(

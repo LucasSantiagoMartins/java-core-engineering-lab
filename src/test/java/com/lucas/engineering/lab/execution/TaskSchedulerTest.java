@@ -14,14 +14,23 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
+import com.lucas.engineering.lab.metrics.TaskMetrics;
 import com.lucas.engineering.lab.task.Task;
 import com.lucas.engineering.lab.task.TaskRegistry;
 import com.lucas.engineering.lab.task.TaskStatus;
 
 class TaskSchedulerTest {
 
+    TaskRegistry registry = new TaskRegistry();
+
+    TaskQueue queue = new TaskQueue();
+
+    TaskMetrics metrics = new TaskMetrics();
+
+    TaskExecutor executor = new TaskExecutor(metrics);
+
     private TaskScheduler createScheduler() {
-        return new TaskScheduler(new TaskRegistry(), new TaskQueue(), new TaskExecutor());
+        return new TaskScheduler(registry, queue, executor);
     }
 
     @Test

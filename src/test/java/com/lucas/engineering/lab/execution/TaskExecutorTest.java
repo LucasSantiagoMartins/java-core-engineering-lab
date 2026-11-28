@@ -7,11 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.lucas.engineering.lab.metrics.TaskMetrics;
 import com.lucas.engineering.lab.task.Task;
 import com.lucas.engineering.lab.task.TaskStatus;
 
 class TaskExecutorTest {
-    TaskExecutor executor = new TaskExecutor();
+    TaskExecutor executor = new TaskExecutor(new TaskMetrics());
 
     @Test
     void shouldCompleteTaskSuccessfully() {
@@ -19,7 +20,8 @@ class TaskExecutorTest {
         Task emailTask = new Task(
                 "Send welcome email",
                 "Send Email",
-                () -> {});
+                () -> {
+                });
 
         ExecutionResult emailResult = executor.execute(emailTask);
 
@@ -46,15 +48,50 @@ class TaskExecutorTest {
 
     @Test
     void shouldNotExecuteCompletedTask() {
-        
+
         Task reportTask = new Task(
                 "Generate report",
                 "Generate monthly report",
-                () -> {}
-        );
+                () -> {
+                });
 
         executor.execute(reportTask);
 
         assertThrows(IllegalStateException.class, () -> executor.execute(reportTask));
+    }
+
+    @Test
+    void shouldUpdateMetricsWhenTaskCompletesSuccessfully() {
+        TaskMetrics metrics = new TaskMetrics();
+        TaskExecutor executor = new TaskExecutor(metrics);
+
+        Task reportTask = new Task(
+                "Generate report",
+                "Generate monthly report",
+                () -> {
+                });
+
+        executor.execute(reportTask);
+
+        assertEquals(1, metrics.getCompletedTask());
+        assertEquals(0, metrics.getFailedTask());
+    }
+
+    @Test
+    void shouldUpdateMetricsWhenTaskFails() {
+        TaskMetrics metrics = new TaskMetrics();
+        TaskExecutor executor = new TaskExecutor(metrics);
+
+        Task reportTask = new Task(
+                "Generate report",
+                "Generate monthly report",
+                () -> {
+                    throw new RuntimeException();
+                });
+
+        executor.execute(reportTask);
+
+        assertEquals(1, metrics.getFailedTask());
+        assertEquals(0, metrics.getCompletedTask());
     }
 }

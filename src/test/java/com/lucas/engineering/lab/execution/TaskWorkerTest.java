@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
+import com.lucas.engineering.lab.metrics.TaskMetrics;
 import com.lucas.engineering.lab.task.Task;
 
 class TaskWorkerTest {
@@ -17,7 +18,7 @@ class TaskWorkerTest {
     @Test
     void shouldConsumeAndExecuteSubmittedTask() throws Exception {
         TaskQueue queue = new TaskQueue();
-        TaskExecutor executor = new TaskExecutor();
+        TaskExecutor executor = new TaskExecutor(new TaskMetrics());
 
         CountDownLatch executionLatch = new CountDownLatch(1);
 

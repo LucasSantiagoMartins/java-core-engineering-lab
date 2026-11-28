@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import com.lucas.engineering.lab.metrics.TaskMetrics;
 import com.lucas.engineering.lab.task.Task;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -17,7 +18,7 @@ class TaskWorkerPoolTest {
 
         TaskQueue queue = new TaskQueue();
 
-        TaskExecutor taskExecutor = new TaskExecutor();
+        TaskExecutor taskExecutor = new TaskExecutor(new TaskMetrics());
 
         int workerCount = 3;
 
@@ -82,7 +83,7 @@ class TaskWorkerPoolTest {
             IllegalArgumentException.class,
             () -> new TaskWorkerPool(
                 new TaskQueue(),
-                new TaskExecutor(),
+                new TaskExecutor(new TaskMetrics()),
                 0
             )
         );
@@ -94,7 +95,7 @@ class TaskWorkerPoolTest {
             IllegalArgumentException.class,
             () -> new TaskWorkerPool(
                 new TaskQueue(),
-                new TaskExecutor(),
+                new TaskExecutor(new TaskMetrics()),
                 -1
             )
         );
@@ -104,7 +105,7 @@ class TaskWorkerPoolTest {
     void shouldRejectStartingPoolTwice() {
         TaskWorkerPool pool = new TaskWorkerPool(
             new TaskQueue(),
-            new TaskExecutor(),
+            new TaskExecutor(new TaskMetrics()),
             2
         );
 
