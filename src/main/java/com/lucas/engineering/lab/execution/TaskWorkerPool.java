@@ -9,6 +9,7 @@ public class TaskWorkerPool {
     private final TaskQueue queue;
     private final TaskExecutor taskExecutor;
     private final int workerCount;
+    private volatile boolean running;
 
     private ExecutorService executorService;
 
@@ -30,7 +31,7 @@ public class TaskWorkerPool {
         }
 
         executorService = Executors.newFixedThreadPool(workerCount);
-
+        running = true;
         for (int i = 0; i < workerCount; i++) {
             TaskWorker worker = new TaskWorker(queue, taskExecutor);
 
@@ -41,6 +42,7 @@ public class TaskWorkerPool {
     public synchronized void shutdown() {
         if (executorService != null) {
             executorService.shutdownNow();
+            running = false;
         }
     }
 
@@ -49,5 +51,9 @@ public class TaskWorkerPool {
             return true;
 
         return executorService.awaitTermination(timeout, unit);
+    }
+
+    public boolean isRunning(){
+        return running;
     }
 }
