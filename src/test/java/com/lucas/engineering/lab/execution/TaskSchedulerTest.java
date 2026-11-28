@@ -3,7 +3,14 @@ package com.lucas.engineering.lab.execution;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +65,55 @@ class TaskSchedulerTest {
 
         assertTrue(result.isEmpty());
         assertEquals(0, scheduler.pendingTasksCount());
+    }
+
+    @Test
+    void shouldAcceptOnlyOnenConcurrentSubmissionOfSameTask() throws Exception {
+        TaskScheduler scheduler = createScheduler();
+
+        Task task = new Task(
+                "Send Email",
+                "Send welcome email",
+                () -> {
+                });
+
+        int numberOfThreads = 10;
+
+        CountDownLatch ready = new CountDownLatch(numberOfThreads);
+        CountDownLatch start = new CountDownLatch(1);
+
+        ExecutorService executor = Executors.newFixedThreadPool(numberOfThreads);
+        List<Future<Boolean>> results = new ArrayList<>();
+        try {
+            for (int i = 0; i < numberOfThreads; i++) {
+                Future<Boolean> result = executor.submit(() -> {
+                    ready.countDown();
+                    start.await();
+                    return scheduler.submit(task);
+                });
+
+                results.add(result);
+            }
+
+            assertTrue(ready.await(3, TimeUnit.SECONDS));
+            start.countDown();
+            int acceptedSubmissions = 0;
+
+            for (Future<Boolean> result : results) {
+                if (result.get(3, TimeUnit.SECONDS)) {
+                    acceptedSubmissions++;
+                }
+            }
+
+            assertEquals(1, acceptedSubmissions);
+            assertEquals(1, scheduler.registeredTasksCount());
+            assertEquals(1, scheduler.pendingTasksCount());
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(3, TimeUnit.SECONDS));
+        }
+
     }
 
 }

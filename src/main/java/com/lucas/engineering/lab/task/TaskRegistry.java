@@ -10,22 +10,22 @@ import java.util.UUID;
 public class TaskRegistry {
     private final Map<UUID,Task> tasks = new HashMap<>();
 
-    public boolean register(Task task) {
+    public synchronized boolean register(Task task) {
         Objects.requireNonNull(task, "Task cannot be null");        
         
         return tasks.putIfAbsent(task.getId(), task) == null;
     }
     
-    public List<Task> getAll() {
+    public synchronized List<Task> getAll() {
         return List.copyOf(tasks.values());
     }
     
-    public Optional<Task> findById(UUID id){
+    public synchronized Optional<Task> findById(UUID id){
         Objects.requireNonNull(id, "TaskID cannot be null");
         return Optional.ofNullable(tasks.get(id));
     }
  
-    public int size() {
+    public synchronized int size() {
         return tasks.size();
     }
 }

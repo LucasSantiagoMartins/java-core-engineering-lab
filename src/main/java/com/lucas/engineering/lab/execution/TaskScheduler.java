@@ -17,7 +17,7 @@ public class TaskScheduler {
         this.executor = Objects.requireNonNull(executor);
     }
 
-    public boolean submit(Task task) {
+    public synchronized boolean submit(Task task) {
         Objects.requireNonNull(task, "Task cannot be null");
 
         boolean registered = registry.register(task);
