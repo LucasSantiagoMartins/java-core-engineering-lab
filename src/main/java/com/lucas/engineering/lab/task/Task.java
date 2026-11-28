@@ -51,7 +51,7 @@ public class Task {
         return description;
     }
 
-    public TaskStatus getStatus() {
+    public synchronized TaskStatus getStatus() {
         return status;
     }
 
@@ -59,21 +59,21 @@ public class Task {
         executableTask.execute();
     }
 
-    public void start() {
+    public synchronized void start() {
         if (status != TaskStatus.PENDING) {
             throw new IllegalStateException("Only pending tasks can be started.");
         }
         status = TaskStatus.RUNNING;
     }
 
-    public void complete() {
+    public synchronized void complete() {
         if (status != TaskStatus.RUNNING) {
             throw new IllegalStateException("Only running tasks can be completed.");
         }
         status = TaskStatus.COMPLETED;
     }
 
-    public void fail() {
+    public synchronized void fail() {
         if (status != TaskStatus.RUNNING) {
             throw new IllegalStateException("Only running tasks can be failed.");
         }
