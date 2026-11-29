@@ -1,5 +1,7 @@
 package com.lucas.engineering.lab.execution;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -10,6 +12,7 @@ public class TaskWorkerPool {
     private final TaskExecutor taskExecutor;
     private final int workerCount;
     private volatile boolean running;
+    private final List<TaskWorker> workers = new ArrayList<>();
 
     private ExecutorService executorService;
 
@@ -34,16 +37,23 @@ public class TaskWorkerPool {
         running = true;
         for (int i = 0; i < workerCount; i++) {
             TaskWorker worker = new TaskWorker(queue, taskExecutor);
-
+            workers.add(worker);
             executorService.submit(worker);
         }
     }
 
     public synchronized void shutdown() {
-        if (executorService != null) {
-            executorService.shutdownNow();
-            running = false;
+        if (executorService == null) {
+            return;
         }
+
+        running = false;
+
+        for(TaskWorker worker: workers){
+            worker.shutdown();
+        }
+
+        executorService.shutdown();
     }
 
     public synchronized boolean awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
@@ -53,7 +63,7 @@ public class TaskWorkerPool {
         return executorService.awaitTermination(timeout, unit);
     }
 
-    public boolean isRunning(){
+    public boolean isRunning() {
         return running;
     }
 }

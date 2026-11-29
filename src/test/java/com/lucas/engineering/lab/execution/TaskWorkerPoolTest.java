@@ -122,4 +122,61 @@ class TaskWorkerPoolTest {
         pool.shutdown();
         assertFalse(pool.isRunning());
     }
+
+    @Test
+    void shouldCompletePendingTasksBeforeShutdown() throws Exception {
+        TaskQueue queue = new TaskQueue();
+        TaskMetrics metrics = new TaskMetrics();
+
+        TaskExecutor taskExecutor = new TaskExecutor(metrics);
+
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        Task task = new Task(
+                "Generate Report",
+                "Generate monthly report",
+                () -> {
+                    started.countDown();
+
+                    try {
+                        release.await();
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                        throw new RuntimeException(exception);
+                    }
+                });
+
+        queue.submit(task);
+
+        TaskWorkerPool pool = new TaskWorkerPool(
+                queue,
+                taskExecutor,
+                1);
+
+        pool.start();
+
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+
+            pool.shutdown();
+
+            assertFalse(pool.awaitTermination(
+                    100,
+                    TimeUnit.MILLISECONDS));
+
+            release.countDown();
+
+            assertTrue(pool.awaitTermination(
+                    5,
+                    TimeUnit.SECONDS));
+
+            assertEquals(1, metrics.getCompletedTasks());
+            assertEquals(0, metrics.getRunningTasks());
+
+        } finally {
+            release.countDown();
+            pool.shutdown();
+        }
+    }
 }
