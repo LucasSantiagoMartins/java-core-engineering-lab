@@ -5,6 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
 import org.junit.jupiter.api.Test;
 
 import com.lucas.engineering.lab.metrics.TaskMetrics;
@@ -91,7 +97,50 @@ class TaskExecutorTest {
 
         executor.execute(reportTask);
 
-        assertEquals(1, metrics.getFailedTask());
-        assertEquals(0, metrics.getCompletedTask());
+        assertEquals(1, metrics.getFailedTasks());
+        assertEquals(0, metrics.getCompletedTasks());
+    }
+
+    @Test
+    void shouldTrackingRunningTasksDuringExecution() throws Exception {
+        TaskMetrics metrics = new TaskMetrics();
+        TaskExecutor executor = new TaskExecutor(metrics);
+
+        CountDownLatch startedTasks = new CountDownLatch(1);
+        CountDownLatch releaseTasks = new CountDownLatch(1);
+
+        Task reportTask = new Task(
+                "Generate report",
+                "Generate monthly report",
+                () -> {
+                    startedTasks.countDown();
+
+                    try {
+                        releaseTasks.await();
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                        throw new RuntimeException(exception);
+                    }
+                });
+
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+
+        try {
+            Future<ExecutionResult> future = executorService.submit(() -> executor.execute((reportTask)));
+
+            assertTrue(startedTasks.await(5, TimeUnit.SECONDS));
+            assertEquals(1, metrics.getRunningTasks());
+
+            releaseTasks.countDown();
+
+            ExecutionResult result = future.get(5, TimeUnit.SECONDS);
+
+            assertEquals(TaskStatus.COMPLETED, result.status());
+            assertEquals(0, metrics.getRunningTasks());
+            assertEquals(1, metrics.getCompletedTasks());
+        } finally {
+            releaseTasks.countDown();
+            executorService.shutdownNow();
+        }
     }
 }

@@ -15,6 +15,7 @@ public class TaskExecutor {
     public ExecutionResult execute(Task task) {
         Objects.requireNonNull(task, "Task cannot be null");
         task.start();
+        metrics.taskStarted();
         try {
             task.execute();
             task.complete();
@@ -24,6 +25,8 @@ public class TaskExecutor {
             task.fail();
             metrics.recordFailedTask();
             return new ExecutionResult(task.getName(), task.getStatus(), exception.getMessage());
+        } finally {
+            metrics.taskFinished();
         }
     }
 }
