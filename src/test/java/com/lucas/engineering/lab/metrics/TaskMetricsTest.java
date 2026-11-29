@@ -37,8 +37,8 @@ public class TaskMetricsTest {
                 future.get();
             }
 
-            assertEquals(10_000, metrics.getCompletedTask());
-            assertEquals(0, metrics.getFailedTask());
+            assertEquals(10_000, metrics.getCompletedTasks());
+            assertEquals(0, metrics.getFailedTasks());
             assertEquals(10_000, metrics.getTotalExecutedTasks());
 
         } finally {

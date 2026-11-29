@@ -14,11 +14,11 @@ public class TaskMetrics {
         failedTasks.incrementAndGet();
     }
 
-    public int getCompletedTask() {
+    public int getCompletedTasks() {
         return completedTasks.get();
     }
 
-    public int getFailedTask() {
+    public int getFailedTasks() {
         return failedTasks.get();
     }
 

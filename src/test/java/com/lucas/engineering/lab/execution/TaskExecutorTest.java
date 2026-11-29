@@ -73,8 +73,8 @@ class TaskExecutorTest {
 
         executor.execute(reportTask);
 
-        assertEquals(1, metrics.getCompletedTask());
-        assertEquals(0, metrics.getFailedTask());
+        assertEquals(1, metrics.getCompletedTasks());
+        assertEquals(0, metrics.getFailedTasks());
     }
 
     @Test
