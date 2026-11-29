@@ -179,4 +179,49 @@ class TaskWorkerPoolTest {
             pool.shutdown();
         }
     }
+
+    @Test
+    void shouldForceShutdownWhenGracefulShutdownTimesOut()
+            throws Exception {
+
+        TaskQueue queue = new TaskQueue();
+        TaskMetrics metrics = new TaskMetrics();
+
+        TaskExecutor taskExecutor = new TaskExecutor(metrics);
+
+        CountDownLatch started = new CountDownLatch(1);
+
+        Task task = new Task(
+                "Long Running Task",
+                "Simulate a task that responds to interruption",
+                () -> {
+                    started.countDown();
+
+                    try {
+                        new CountDownLatch(1).await();
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                        throw new RuntimeException(exception);
+                    }
+                });
+
+        queue.submit(task);
+
+        TaskWorkerPool pool = new TaskWorkerPool(
+                queue,
+                taskExecutor,
+                1);
+
+        pool.start();
+
+        assertTrue(started.await(5, TimeUnit.SECONDS));
+
+        boolean terminated = pool.shutdown(
+                500,
+                TimeUnit.MILLISECONDS);
+
+        assertTrue(terminated);
+        assertEquals(1, metrics.getFailedTasks());
+        assertEquals(0, metrics.getRunningTasks());
+    }
 }

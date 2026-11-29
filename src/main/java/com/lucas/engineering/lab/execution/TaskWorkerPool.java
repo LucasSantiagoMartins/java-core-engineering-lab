@@ -42,6 +42,27 @@ public class TaskWorkerPool {
         }
     }
 
+    public boolean shutdown(long timeout, TimeUnit unit)
+            throws InterruptedException {
+
+        Objects.requireNonNull(unit, "TimeUnit cannot be null");
+
+        shutdown();
+
+        if (awaitTermination(timeout, unit)) {
+            return true;
+        }
+
+        ExecutorService service = executorService;
+
+        if (service == null) {
+            return true;
+        }
+
+        service.shutdownNow();
+        return awaitTermination(timeout, unit);
+    }
+
     public synchronized void shutdown() {
         if (executorService == null) {
             return;
@@ -49,7 +70,7 @@ public class TaskWorkerPool {
 
         running = false;
 
-        for(TaskWorker worker: workers){
+        for (TaskWorker worker : workers) {
             worker.shutdown();
         }
 
@@ -57,10 +78,12 @@ public class TaskWorkerPool {
     }
 
     public synchronized boolean awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
-        if (executorService == null)
+        ExecutorService service = executorService;
+
+        if (service == null)
             return true;
 
-        return executorService.awaitTermination(timeout, unit);
+        return service.awaitTermination(timeout, unit);
     }
 
     public boolean isRunning() {
