@@ -5,30 +5,30 @@ import java.util.concurrent.TimeUnit;
 
 import com.lucas.engineering.lab.task.Task;
 
-public class TaskEgine {
+public class TaskEngine {
     private final TaskScheduler scheduler;
     private final TaskWorkerPool workerPool;
 
-    private TaskEgineStatus status = TaskEgineStatus.NEW;
+    private TaskEngineStatus status = TaskEngineStatus.NEW;
 
-    public TaskEgine(TaskScheduler scheduler, TaskWorkerPool workerPool) {
+    public TaskEngine(TaskScheduler scheduler, TaskWorkerPool workerPool) {
         this.scheduler = scheduler;
         this.workerPool = workerPool;
     }
 
     public synchronized void start() {
-        if (status != TaskEgineStatus.NEW) {
-            throw new IllegalStateException("TaskEgine can only be started once.");
+        if (status != TaskEngineStatus.NEW) {
+            throw new IllegalStateException("TaskEngine can only be started once.");
         }
-        status = TaskEgineStatus.RUNNING;
+        status = TaskEngineStatus.RUNNING;
 
         workerPool.start();
     }
 
     public synchronized boolean submit(Task task) {
-        Objects.requireNonNull(task, "TaskEgine is not running. Cannot submit tasks.");
+        Objects.requireNonNull(task, "TaskEngine is not running. Cannot submit tasks.");
 
-        if(status != TaskEgineStatus.RUNNING) {
+        if (status != TaskEngineStatus.RUNNING) {
             return false;
         }
 
@@ -38,32 +38,32 @@ public class TaskEgine {
     public synchronized boolean shutdown(long timeout, TimeUnit unit) throws InterruptedException {
 
         synchronized (this) {
-            if (status == TaskEgineStatus.TERMINATED) {
+            if (status == TaskEngineStatus.TERMINATED) {
                 return true;
             }
 
-            if (status == TaskEgineStatus.NEW) {
+            if (status == TaskEngineStatus.NEW) {
                 scheduler.stopAcceptingSubmissions();
-                status = TaskEgineStatus.TERMINATED;
+                status = TaskEngineStatus.TERMINATED;
                 return true;
             }
 
-            status = TaskEgineStatus.SHUTTING_DOWN;
+            status = TaskEngineStatus.SHUTTING_DOWN;
             scheduler.stopAcceptingSubmissions();
         }
 
         boolean terminated = workerPool.shutdown(timeout, unit);
-        
+
         if (terminated) {
             synchronized (this) {
-                status = TaskEgineStatus.TERMINATED;
+                status = TaskEngineStatus.TERMINATED;
             }
         }
 
         return terminated;
     }
 
-    public synchronized TaskEgineStatus getStatus() {
+    public synchronized TaskEngineStatus getStatus() {
         return status;
     }
 

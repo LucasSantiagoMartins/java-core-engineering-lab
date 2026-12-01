@@ -1,6 +1,6 @@
 package com.lucas.engineering.lab.execution;
 
-public enum TaskEgineStatus {
+public enum TaskEngineStatus {
     NEW,
     RUNNING,
     SHUTTING_DOWN,
