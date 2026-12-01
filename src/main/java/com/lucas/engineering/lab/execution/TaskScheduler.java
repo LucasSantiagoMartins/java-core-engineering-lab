@@ -10,15 +10,21 @@ public class TaskScheduler {
     private final TaskRegistry registry;
     private final TaskQueue queue;
     private final TaskExecutor executor;
+    private boolean isAcceptingSubmissions;
 
     public TaskScheduler(TaskRegistry registry, TaskQueue queue, TaskExecutor executor) {
         this.registry = Objects.requireNonNull(registry);
         this.queue = Objects.requireNonNull(queue);
         this.executor = Objects.requireNonNull(executor);
+        this.isAcceptingSubmissions = true;
     }
 
     public synchronized boolean submit(Task task) {
         Objects.requireNonNull(task, "Task cannot be null");
+
+        if (!isAcceptingSubmissions) {
+            return false;
+        }
 
         boolean registered = registry.register(task);
 
@@ -28,6 +34,14 @@ public class TaskScheduler {
         queue.submit(task);
 
         return true;
+    }
+
+    public synchronized boolean isAcceptingSubmissions() {
+        return isAcceptingSubmissions;
+    }
+
+    public synchronized void stopAcceptingSubmissions() {
+        isAcceptingSubmissions = false;
     }
 
     public Optional<ExecutionResult> executeNext() {

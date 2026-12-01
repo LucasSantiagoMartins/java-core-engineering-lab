@@ -1,6 +1,7 @@
 package com.lucas.engineering.lab.execution;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -125,4 +126,27 @@ class TaskSchedulerTest {
 
     }
 
+    @Test
+    void shouldRejectSubmissionAffterStoping() {
+        TaskRegistry registry = new TaskRegistry();
+        TaskQueue queue = new TaskQueue();
+        TaskExecutor executor = new TaskExecutor(new TaskMetrics());
+
+        TaskScheduler scheduler = new TaskScheduler(registry, queue, executor);
+
+        Task task = new Task(
+                "Send Email",
+                "Send welcome email",
+                () -> {
+                });
+
+        scheduler.stopAcceptingSubmissions();
+
+        boolean submitted = scheduler.submit(task);
+
+        assertFalse(submitted);
+        assertEquals(0, scheduler.registeredTasksCount());
+        assertEquals(0, scheduler.pendingTasksCount());
+        assertFalse(scheduler.isAcceptingSubmissions() );
+    }
 }
